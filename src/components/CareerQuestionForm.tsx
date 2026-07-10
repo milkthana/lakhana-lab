@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { SoftCard } from './SoftCard';
 import { PrimaryButton } from './PrimaryButton';
@@ -11,16 +11,38 @@ interface CareerQuestionFormProps {
 }
 
 const EXAMPLE_QUESTIONS = [
-  'What kind of work environment helps me grow?',
-  'What strengths should I trust more in my career?',
-  'Why do I feel stuck in my job search?',
-  'How can I approach my next career step with more clarity?',
+  {
+    en: 'What kind of work environment helps me grow?',
+    th: 'สภาพแวดล้อมการทำงานแบบไหนช่วยให้ฉันเติบโต?',
+  },
+  {
+    en: 'What strengths should I trust more in my career?',
+    th: 'จุดแข็งอะไรที่ฉันควรเชื่อมั่นมากขึ้นในงาน?',
+  },
+  {
+    en: 'Why do I feel stuck in my job search?',
+    th: 'ทำไมฉันถึงรู้สึกติดขัดในการหางาน?',
+  },
+  {
+    en: 'How can I approach my next career step with more clarity?',
+    th: 'ฉันควรวางแผนก้าวต่อไปในอาชีพอย่างไรให้ชัดเจนขึ้น?',
+  },
 ];
 
 export function CareerQuestionForm({ language, onSubmit, onBack }: CareerQuestionFormProps) {
   const [question, setQuestion] = useState('');
+  const [selectedExampleEn, setSelectedExampleEn] = useState<string | null>(null);
   const [error, setError] = useState('');
   const isThai = language === 'th';
+
+  useEffect(() => {
+    if (!selectedExampleEn) return;
+
+    const selectedExample = EXAMPLE_QUESTIONS.find((example) => example.en === selectedExampleEn);
+    if (selectedExample) {
+      setQuestion(isThai ? selectedExample.th : selectedExample.en);
+    }
+  }, [isThai, selectedExampleEn]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -50,24 +72,32 @@ export function CareerQuestionForm({ language, onSubmit, onBack }: CareerQuestio
             className="form__textarea"
             placeholder={isThai ? 'ตอนนี้คุณอยากสะท้อนคำถามเรื่องงานอะไร?' : 'What work question are you reflecting on right now?'}
             value={question}
-            onChange={(e) => setQuestion(e.target.value)}
+            onChange={(e) => {
+              setQuestion(e.target.value);
+              setSelectedExampleEn(null);
+            }}
             rows={4}
           />
 
           <div className="chip-row">
-            {EXAMPLE_QUESTIONS.map((example) => (
-              <button
-                type="button"
-                key={example}
-                className={`chip ${question === example ? 'chip--active' : ''}`}
-                onClick={() => {
-                  setQuestion(example);
-                  setError('');
-                }}
-              >
-                {isThai ? translateExampleQuestion(example) : example}
-              </button>
-            ))}
+            {EXAMPLE_QUESTIONS.map((example) => {
+              const displayedQuestion = isThai ? example.th : example.en;
+
+              return (
+                <button
+                  type="button"
+                  key={example.en}
+                  className={`chip ${question === displayedQuestion ? 'chip--active' : ''}`}
+                  onClick={() => {
+                    setQuestion(displayedQuestion);
+                    setSelectedExampleEn(example.en);
+                    setError('');
+                  }}
+                >
+                  {displayedQuestion}
+                </button>
+              );
+            })}
           </div>
 
           {error && <p className="form__error">{error}</p>}
@@ -77,14 +107,4 @@ export function CareerQuestionForm({ language, onSubmit, onBack }: CareerQuestio
       </SoftCard>
     </div>
   );
-}
-
-function translateExampleQuestion(question: string) {
-  const translations: Record<string, string> = {
-    'What kind of work environment helps me grow?': 'สภาพแวดล้อมการทำงานแบบไหนช่วยให้ฉันเติบโต?',
-    'What strengths should I trust more in my career?': 'จุดแข็งอะไรที่ฉันควรเชื่อมั่นมากขึ้นในงาน?',
-    'Why do I feel stuck in my job search?': 'ทำไมฉันถึงรู้สึกติดขัดในการหางาน?',
-    'How can I approach my next career step with more clarity?': 'ฉันจะมองก้าวต่อไปในอาชีพให้ชัดขึ้นได้อย่างไร?',
-  };
-  return translations[question] ?? question;
 }
